@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIPANDA — Sistem Parkir Kendaraan (D01)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <!-- Fullscreen Interactive 3D Canvas -->
+    <canvas id="bg-3d-canvas"></canvas>
+
+    <!-- Floating 3D Hover Tooltip -->
+    <div id="tooltip-3d" class="tooltip-3d hidden"></div>
+
+    <!-- HALAMAN 1: SELAMAT DATANG (WELCOME HERO) -->
+    <section id="welcome-view" class="view active">
+        <nav class="glass-nav interactive-ui">
+            <div class="brand">
+                <span class="badge-code">D01</span>
+                <span><strong>SIPANDA</strong> • Sistem Parkir Kendaraan</span>
+            </div>
+            <button class="btn-primary-outline" onclick="navigateTo('login-view')">Portal Masuk &rarr;</button>
+        </nav>
+
+        <div class="hero-content interactive-ui">
+            <div class="pill-tag">D01. SMART PARKING MANAGEMENT SYSTEM • JAVA 3D EDITION</div>
+            <h1>SIPANDA<br><span class="gradient-text">Sistem Parkir Kendaraan</span></h1>
+            <p class="hero-desc">
+                Platform pengelolaan parkir cerdas berbasis arsitektur Object-Oriented Java.
+                Mengalokasikan lokasi parkir otomatis berdasarkan jenis kendaraan dan ketersediaan tempat,
+                mencatat kendaraan masuk-keluar, menghitung tarif progresif, serta menangani kondisi area parkir penuh
+                dengan simulasi 3D interaktif real-time.
+            </p>
+            <div class="hero-actions">
+                <button class="btn-glow" onclick="navigateTo('login-view')">Mulai Sistem SIPANDA</button>
+                <button class="btn-glass" onclick="toggleCameraOrbit()">Putar / Jeda Kamera 3D</button>
+            </div>
+
+            <div class="feature-cards">
+                <div class="f-card">
+                    <h3>Alokasi Cerdas</h3>
+                    <p>Pemetaan otomatis zona Motor, Mobil, EV Charging, dan Truk berbasis Polymorphism.</p>
+                </div>
+                <div class="f-card">
+                    <h3>Tarif Progresif</h3>
+                    <p>Perhitungan biaya dinamis per jam dengan batas maksimal harian yang transparan.</p>
+                </div>
+                <div class="f-card">
+                    <h3>Proteksi Kapasitas</h3>
+                    <p>Deteksi real-time kondisi penuh dengan custom Exception Handling yang aman.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HALAMAN 2: LOGIN AKUN -->
+    <section id="login-view" class="view">
+        <div class="login-container glass-panel interactive-ui">
+            <button class="back-link" onclick="navigateTo('welcome-view')">&larr; Kembali ke Beranda</button>
+            <div class="login-header">
+                <span class="badge-code">OTENTIKASI SIPANDA</span>
+                <h2>Masuk ke Ruang Kontrol</h2>
+                <p>Silakan login menggunakan akun petugas atau administrator SIPANDA.</p>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="username" placeholder="Masukkan username (admin / operator)" required>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="Masukkan password" required>
+                </div>
+                <div id="login-error" class="error-banner hidden"></div>
+                <button type="submit" class="btn-glow full-width">Masuk ke Dashboard SIPANDA</button>
+            </form>
+
+            <div class="demo-credentials">
+                <small>Akun Demo Tersedia (Klik untuk isi otomatis):</small>
+                <div class="cred-pills">
+                    <span onclick="fillLogin('admin', 'admin123')">Admin: <b>admin</b> / <b>admin123</b></span>
+                    <span onclick="fillLogin('operator', 'sipanda2026')">Operator: <b>operator</b> / <b>sipanda2026</b></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HALAMAN 3: DASHBOARD OPERASIONAL & VISUALISASI 3D INTERAKTIF -->
+    <section id="dashboard-view" class="view">
+        <header class="dash-header glass-panel interactive-ui">
+            <div class="brand">
+                <span class="badge-code">SIPANDA</span>
+                <div>
+                    <strong>SIPANDA — Sistem Parkir Kendaraan (D01)</strong>
+                    <small id="user-greeting">Selamat datang, Admin</small>
+                </div>
+            </div>
+            <div class="kpi-strip">
+                <div class="kpi-item">
+                    <span>Slot Tersedia</span>
+                    <strong id="kpi-available" class="text-emerald">0</strong>
+                </div>
+                <div class="kpi-item">
+                    <span>Slot Terisi</span>
+                    <strong id="kpi-occupied" class="text-amber">0</strong>
+                </div>
+                <div class="kpi-item">
+                    <span>Total Pendapatan</span>
+                    <strong id="kpi-revenue" class="text-cyan">Rp 0</strong>
+                </div>
+            </div>
+            <button class="btn-danger-outline" onclick="logout()">Keluar</button>
+        </header>
+
+        <main class="dash-grid">
+            <!-- Panel Kiri: Form Masuk & Keluar Kendaraan -->
+            <aside class="control-column interactive-ui">
+                <div id="alert-box" class="alert-toast hidden"></div>
+
+                <div class="glass-panel panel-box">
+                    <h3>1. Registrasi Kendaraan Masuk</h3>
+                    <form onsubmit="handleCheckIn(event)">
+                        <div class="input-group">
+                            <label>Jenis Kendaraan</label>
+                            <select id="in-type">
+                                <option value="MOTORCYCLE">Motor (Rp 2.000 jam ke-1, +Rp 1.000/jam)</option>
+                                <option value="CAR" selected>Mobil (Rp 5.000 jam ke-1, +Rp 3.000/jam)</option>
+                                <option value="EV">Mobil Listrik / EV (Rp 7.000 jam ke-1, +Rp 4.000/jam)</option>
+                                <option value="TRUCK">Truk / Box (Rp 10.000 jam ke-1, +Rp 6.000/jam)</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Nomor Polisi</label>
+                            <input type="text" id="in-plate" placeholder="Contoh: Z 4321 XY" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Nama Pengemudi</label>
+                            <input type="text" id="in-owner" placeholder="Nama pemilik kendaraan">
+                        </div>
+                        <button type="submit" class="btn-glow full-width">+ Alokasikan &amp; Animasi Masuk</button>
+                    </form>
+                </div>
+
+                <div class="glass-panel panel-box">
+                    <h3>2. Kendaraan Keluar &amp; Tarif Progresif</h3>
+                    <form onsubmit="handleCheckOut(event)">
+                        <div class="input-group">
+                            <label>Nomor Polisi Keluar</label>
+                            <input type="text" id="out-plate" placeholder="Ketik plat atau klik mobil 3D" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Simulasi Tambahan Durasi (Jam)</label>
+                            <input type="number" id="out-hours" value="0" min="0" max="24">
+                        </div>
+                        <button type="submit" class="btn-emerald full-width">Proses Keluar &amp; Hitung Tarif</button>
+                    </form>
+                </div>
+            </aside>
+
+            <!-- Panel Tengah: Ruang 3D Interaktif (Tembus Mouse ke Canvas 3D!) -->
+            <section class="viewport-column">
+                <div class="viewport-overlay glass-panel interactive-ui">
+                    <div>
+                        <strong>Live 3D Area Parkir SIPANDA</strong>
+                        <small class="hint-3d">Seret mouse untuk putar 360° • Scroll untuk Zoom • Klik mobil 3D untuk Check-Out</small>
+                    </div>
+                    <div class="cam-controls">
+                        <button id="btn-orbit" class="cam-btn active" onclick="toggleCameraOrbit()">Orbit: ON</button>
+                        <button class="cam-btn" onclick="setCameraPreset('iso')">Isometrik</button>
+                        <button class="cam-btn" onclick="setCameraPreset('top')">Atas</button>
+                        <button class="cam-btn" onclick="setCameraPreset('gate')">Gerbang</button>
+                    </div>
+                </div>
+
+                <!-- Slot Grid Status Ringkas di Bawah -->
+                <div class="bottom-bar interactive-ui">
+                    <div class="legend-strip">
+                        <span><i class="dot free"></i> Kosong</span>
+                        <span><i class="dot busy"></i> Terisi</span>
+                        <span><i class="dot motor"></i> Motor (M)</span>
+                        <span><i class="dot car"></i> Mobil (C)</span>
+                        <span><i class="dot ev"></i> EV</span>
+                        <span><i class="dot truck"></i> Truk (T)</span>
+                    </div>
+                    <div id="slot-badges" class="slot-pills-container"></div>
+                </div>
+            </section>
+
+            <!-- Panel Kanan: Riwayat Transaksi & Struk -->
+            <aside class="history-column glass-panel panel-box interactive-ui">
+                <h3>Log Tiket &amp; Tarif Progresif</h3>
+                <div id="ticket-list" class="ticket-feed"></div>
+            </aside>
+        </main>
+    </section>
+
+    <script src="app.js"></script>
+</body>
+</html>
