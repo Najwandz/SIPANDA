@@ -515,6 +515,7 @@ function sync3DWithBackend(slots, animatedSlotId = null, animAction = null) {
 function navigateTo(viewId) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.getElementById(viewId).classList.add('active');
+    window.scrollTo(0, 0);
     if (viewId === 'dashboard-view') {
         // Tetap aktifkan Auto-Orbit agar 3D di Dashboard bergerak elegan!
         autoOrbit = true;
