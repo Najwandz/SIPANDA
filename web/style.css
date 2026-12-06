@@ -540,6 +540,19 @@ button {
 
 .scene-menu-toggle { display: none; }
 .scene-menu-panel { display: contents; }
+.scene-touch-area { display: none; }
+
+@media (pointer: coarse) {
+    .viewport-column { position: relative; }
+    .scene-touch-area {
+        display: block;
+        position: absolute;
+        inset: 0 8px;
+        pointer-events: auto;
+        touch-action: none;
+    }
+    .viewport-overlay, .bottom-bar, .scene-menu-toggle { position: relative; }
+}
 
 /* Keep the 3D preview above the controls when three columns no longer fit. */
 @media (max-width: 1100px) {

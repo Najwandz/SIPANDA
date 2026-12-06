@@ -268,7 +268,11 @@ function create3DVehicleModel(slotId) {
     return group;
 }
 
+let cameraPanX = 0;
+let cameraPanZ = 0;
+
 function setupCanvasInteraction(canvas) {
+    setupTouchCamera(document.querySelector('.scene-touch-area'));
     // Mouse Drag to Rotate 360°
     canvas.addEventListener('mousedown', (e) => {
         isDragging = true;
@@ -302,22 +306,75 @@ function setupCanvasInteraction(canvas) {
     }, { passive: true });
 
     // Click on 3D Vehicle to auto-fill Check-Out License Plate
-    canvas.addEventListener('click', (e) => {
-        raycaster.setFromCamera(mouseNDC, camera);
-        const interactables = Object.values(vehicleMeshes).filter(v => v.visible);
-        const hits = raycaster.intersectObjects(interactables, true);
-        if (hits.length > 0) {
-            const slotId = hits[0].object.userData.slotId;
-            const slotInfo = latestSlotsData[slotId];
-            if (slotInfo && slotInfo.occupied) {
-                const outInput = document.getElementById('out-plate');
-                if (outInput) {
-                    outInput.value = slotInfo.plate;
-                    showAlert(`Kendaraan 3D ${slotInfo.plate} (${slotId}) dipilih untuk Check-Out!`, false);
-                }
+    canvas.addEventListener('click', selectVehicleAt);
+}
+
+function selectVehicleAt(event) {
+    mouseNDC.x = (event.clientX / window.innerWidth) * 2 - 1;
+    mouseNDC.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouseNDC, camera);
+    const interactables = Object.values(vehicleMeshes).filter(v => v.visible);
+    const hits = raycaster.intersectObjects(interactables, true);
+    if (hits.length > 0) {
+        const slotId = hits[0].object.userData.slotId;
+        const slotInfo = latestSlotsData[slotId];
+        if (slotInfo && slotInfo.occupied) {
+            const outInput = document.getElementById('out-plate');
+            if (outInput) {
+                outInput.value = slotInfo.plate;
+                showAlert(`Kendaraan 3D ${slotInfo.plate} (${slotId}) dipilih untuk Check-Out!`, false);
             }
         }
+    }
+}
+
+function setupTouchCamera(area) {
+    const pointers = new Map();
+    let moved = false;
+
+    area.addEventListener('pointerdown', (event) => {
+        if (event.pointerType !== 'touch' || pointers.size >= 2) return;
+        moved = pointers.size > 0;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        area.setPointerCapture(event.pointerId);
     });
+
+    area.addEventListener('pointermove', (event) => {
+        const previous = pointers.get(event.pointerId);
+        if (!previous) return;
+        const dx = event.clientX - previous.x;
+        const dy = event.clientY - previous.y;
+        if (!moved && Math.hypot(dx, dy) < 6) return;
+        moved = true;
+        if (autoOrbit) toggleCameraOrbit();
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+        if (pointers.size === 1) {
+            targetTheta -= dx * 0.007;
+            targetPhi = Math.max(0.28, Math.min(1.42, targetPhi - dy * 0.006));
+            return;
+        }
+
+        const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
+        const oldDistance = Math.hypot(previous.x - other.x, previous.y - other.y);
+        const newDistance = Math.hypot(event.clientX - other.x, event.clientY - other.y);
+        if (newDistance > 8 && oldDistance > 8) {
+            targetRadius = Math.max(12, Math.min(44, targetRadius * oldDistance / newDistance));
+        }
+        const scale = targetRadius / window.innerHeight;
+        const sin = Math.sin(camTheta);
+        const cos = Math.cos(camTheta);
+        cameraPanX = Math.max(-25, Math.min(25, cameraPanX + (-dx * cos + dy * sin) * scale));
+        cameraPanZ = Math.max(-20, Math.min(20, cameraPanZ + (dx * sin + dy * cos) * scale));
+    });
+
+    area.addEventListener('pointerup', (event) => {
+        if (!pointers.delete(event.pointerId)) return;
+        if (!moved) selectVehicleAt(event);
+    });
+    for (const eventName of ['pointercancel', 'lostpointercapture']) {
+        area.addEventListener(eventName, (event) => pointers.delete(event.pointerId));
+    }
 }
 
 function checkHover3D(clientX, clientY) {
@@ -343,10 +400,10 @@ function checkHover3D(clientX, clientY) {
 }
 
 function updateCameraPosition() {
-    camera.position.x = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+    camera.position.x = cameraPanX + camRadius * Math.sin(camPhi) * Math.sin(camTheta);
     camera.position.y = camRadius * Math.cos(camPhi);
-    camera.position.z = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
-    camera.lookAt(0, 0.5, 1.5);
+    camera.position.z = cameraPanZ + camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+    camera.lookAt(cameraPanX, 0.5, 1.5 + cameraPanZ);
 }
 
 function animate3D() {
@@ -458,6 +515,8 @@ function toggleCameraOrbit() {
 }
 
 function setCameraPreset(preset) {
+    cameraPanX = 0;
+    cameraPanZ = 0;
     if (preset === 'iso') {
         targetTheta = 0.65;
         targetPhi = 0.92;
